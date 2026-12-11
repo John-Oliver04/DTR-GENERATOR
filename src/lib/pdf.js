@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { normalizeText } from './parse.js';
 
 // ═══════════════════════════════════════════════════════════
 //  VECTOR PDF EXPORT — draws the DTR layout directly with
@@ -50,8 +51,13 @@ function drawSheet(doc, p, show4thCopy) {
 }
 
 function drawCard(pdf, cx, cy, w, h, data, weekendInfo, isSample) {
-    const { name, tupadId, address, period, pesoManager, pesoDesignation,
-            verifier, verifierTitle, office, workDays } = data;
+    const workDays = data.workDays;
+    // Compose accents (N + ~ -> Ñ) so the built-in PDF font draws them correctly
+    const name = normalizeText(data.name), tupadId = normalizeText(data.tupadId),
+          address = normalizeText(data.address), period = normalizeText(data.period),
+          pesoManager = normalizeText(data.pesoManager), pesoDesignation = normalizeText(data.pesoDesignation),
+          verifier = normalizeText(data.verifier), verifierTitle = normalizeText(data.verifierTitle),
+          office = normalizeText(data.office);
     const { saturdays, sundays, showSat, showSun } = weekendInfo;
 
     const left  = cx + 2;

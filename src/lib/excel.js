@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { normalizeText } from './parse.js';
 
 // ═══════════════════════════════════════════════════════════
 //  TEMPLATE DOWNLOAD
@@ -72,20 +73,20 @@ export async function parseExcelFile(file, onProgress) {
     const periodSet = new Map();
 
     rows.forEach((r, i) => {
-        const name = String(r[nameKey] || '') .trim();
+        const name = normalizeText(r[nameKey]);
         if (!name) return;
 
         let id = '';
         if (tupadIdKey) {
-            id = String(r[tupadIdKey] || '').trim();
+            id = normalizeText(r[tupadIdKey]);
         } else {
             id = idKey ? String(r[idKey] || '').trim() : '';
             if (i === 0 && prefixKey) firstPrefix = String(r[prefixKey] || '').trim();
         }
 
-        const addr  = addrKey  ? String(r[addrKey]  || '').trim() : '';
-        const peso  = pesoKey  ? String(r[pesoKey]  || '').trim() : '';
-        const desig = desigKey ? String(r[desigKey] || '').trim() : '';
+        const addr  = addrKey  ? normalizeText(r[addrKey]) : '';
+        const peso  = pesoKey  ? normalizeText(r[pesoKey]) : '';
+        const desig = desigKey ? normalizeText(r[desigKey]) : '';
         lines.push([name, id, addr, peso, desig].join(' | '));
 
         if (monthKey || daysKey) {

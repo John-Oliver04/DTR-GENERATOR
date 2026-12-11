@@ -19,7 +19,7 @@ export function parseWorkDays(str) {
 }
 
 export function parsePeriods(text) {
-    return text.split('\n').map(l => l.trim()).filter(Boolean).map(t => {
+    return text.normalize('NFC').split('\n').map(l => l.trim()).filter(Boolean).map(t => {
         const pi       = t.indexOf('|');
         const period   = (pi >= 0 ? t.slice(0, pi) : t).trim();
         const daysText = (pi >= 0 ? t.slice(pi + 1) : '').trim();
@@ -28,7 +28,7 @@ export function parsePeriods(text) {
 }
 
 export function parseBeneficiaries(str) {
-    return str.split('\n').map(l => l.trim()).filter(Boolean).map(t => {
+    return str.normalize('NFC').split('\n').map(l => l.trim()).filter(Boolean).map(t => {
         if (t.includes('|')) {
             const parts = t.split('|').map(s => s.trim());
             return { name: parts[0]||'', idSuffix: parts[1]||'', address: parts[2]||'', pesoManager: parts[3]||'', pesoDesignation: parts[4]||'' };
@@ -90,4 +90,22 @@ export function detectWeekendDays(periodText) {
     }
 
     return result; // could not detect — empty sets
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TEXT NORMALIZATION
+//  "Ñ" can arrive as one character (U+00D1) or as "N" + a combining
+//  tilde (U+0303), typical of Excel / macOS / copy-pasted text. The
+//  combining form renders badly in print and breaks PDF fonts, so we
+//  always compose to the single-character form (NFC).
+// ═══════════════════════════════════════════════════════════
+export function normalizeText(s) {
+    if (s == null) return '';
+    return String(s)
+        .normalize('NFC')
+        .replace(/[\u2018\u2019\u201B]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/[\u00A0\u200B-\u200D\uFEFF]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
 }

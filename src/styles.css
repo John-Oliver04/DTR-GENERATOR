@@ -4,7 +4,9 @@
 * { box-sizing: border-box; }
 body {
     margin: 0;
-    font-family: "Arial Narrow", Arial, sans-serif;
+    font-family: "Arial Narrow", Arial, "Liberation Sans", Helvetica, sans-serif;
+    font-variant-ligatures: none;
+    text-rendering: geometricPrecision;
     background: #eee;
     color: #000;
     padding-top: 88px; /* menu bar + weekend bar */
@@ -408,7 +410,9 @@ body {
 .dtr {
     display: flex;
     flex-direction: column;
-    font-family: "Arial Narrow", Arial, sans-serif;
+    font-family: "Arial Narrow", Arial, "Liberation Sans", Helvetica, sans-serif;
+    font-variant-ligatures: none;
+    text-rendering: geometricPrecision;
     font-size: 10pt;
     overflow: hidden;
     position: relative;

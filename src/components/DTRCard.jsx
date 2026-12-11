@@ -1,9 +1,14 @@
 import React from 'react';
+import { normalizeText } from '../lib/parse.js';
 
 // One DTR card (quarter of a page). isSample toggles sample copy (filled times + signature).
 export default function DTRCard({ data, isSample, weekendInfo }) {
-    const { name, tupadId, address, period, pesoManager, pesoDesignation,
-            verifier, verifierTitle, office, workDays } = data;
+    const { workDays } = data;
+    const name = normalizeText(data.name), tupadId = normalizeText(data.tupadId),
+          address = normalizeText(data.address), period = normalizeText(data.period),
+          pesoManager = normalizeText(data.pesoManager), pesoDesignation = normalizeText(data.pesoDesignation),
+          verifier = normalizeText(data.verifier), verifierTitle = normalizeText(data.verifierTitle),
+          office = normalizeText(data.office);
     const { saturdays, sundays, showSat, showSun } = weekendInfo;
 
     const rows = [];
