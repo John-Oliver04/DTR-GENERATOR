@@ -5,7 +5,7 @@ import DetailsModal   from './components/DetailsModal';
 import DTRCard        from './components/DTRCard';
 import Toast          from './components/Toast';
 import AccessModals   from './components/AccessModals';
-import { parsePeriods, parseBeneficiaries, detectWeekendDays } from './lib/parse';
+import { parsePeriods, parseBeneficiaries, detectWeekendDays, findTextIssues, describeChars } from './lib/parse';
 import { downloadTemplate, parseExcelFile } from './lib/excel';
 import { saveAsPDF } from './lib/pdf';
 
@@ -87,6 +87,11 @@ export default function App() {
         return out;
     }, [beneficiaries, periods, idPrefix, pesoManager, pesoDesignation,
         verifier, verifierTitle, office, getWeekendSetting]);
+
+    // Fields containing characters the PDF font can't draw (emoji, look-alike letters, etc.)
+    const textIssues = useMemo(() => findTextIssues({
+        beneficiaries, idPrefix, periodsText, verifier, verifierTitle, office, pesoManager, pesoDesignation,
+    }), [beneficiaries, idPrefix, periodsText, verifier, verifierTitle, office, pesoManager, pesoDesignation]);
 
     const wbInfo = useMemo(() => {
         const detectedCount = periods.reduce((acc, p) => {
@@ -179,11 +184,21 @@ export default function App() {
             const n = await saveAsPDF(pages, show4thCopy, pct => {
                 setUploadStatus({ text: `Generating PDF... ${pct}%`, error: false, loading: true });
             });
-            setUploadStatus({ text: `✓ PDF saved — ${n} page${n === 1 ? '' : 's'}`, error: false, loading: false });
+            setUploadStatus(textIssues.length
+                ? { text: `⚠ PDF saved, but ${textIssues.length} field${textIssues.length === 1 ? '' : 's'} had unsupported characters (shown as "?"). Please fix the names listed on screen.`, error: true, loading: false }
+                : { text: `✓ PDF saved — ${n} page${n === 1 ? '' : 's'}`, error: false, loading: false });
         } catch (err) {
             console.error(err);
             setUploadStatus({ text: 'PDF failed: ' + err.message, error: true, loading: false });
         }
+    }
+
+    function handlePrint() {
+        if (textIssues.length && !window.confirm(
+            `Something is wrong with ${textIssues.length} name/field${textIssues.length === 1 ? '' : 's'} ` +
+            '(unsupported characters such as emoji or look-alike letters). They may print incorrectly.\n\nPrint anyway?'
+        )) return;
+        window.print();
     }
 
     function dismissToast() { setUploadStatus(prev => ({ ...prev, text: '' })); }
@@ -218,7 +233,7 @@ export default function App() {
             <MenuBar
                 onDownloadTemplate={downloadTemplate}
                 onOpenModal={openModal}
-                onPrint={() => window.print()}
+                onPrint={handlePrint}
                 onSavePDF={handleSavePDF}
                 show4thCopy={show4thCopy}
                 onToggle4thCopy={toggle4thCopy}
@@ -260,6 +275,22 @@ export default function App() {
             />
 
             <Toast status={uploadStatus} onClose={dismissToast} />
+
+            {textIssues.length > 0 && (
+                <div className="text-warning no-print" role="alert">
+                    <strong>⚠ Something is wrong with {textIssues.length} name/field{textIssues.length === 1 ? '' : 's'}.</strong>
+                    {' '}They contain characters that can't be printed or saved to PDF correctly (e.g. emoji, or letters that only look like Ñ).
+                    In the PDF they appear as "?". Please correct them and upload again:
+                    <ul>
+                        {textIssues.slice(0, 8).map((it, i) => (
+                            <li key={i}>
+                                <b>{it.who}</b> — {it.field}: “{it.value}” → unsupported: <code>{describeChars(it.chars)}</code>
+                            </li>
+                        ))}
+                    </ul>
+                    {textIssues.length > 8 && <div>…and {textIssues.length - 8} more.</div>}
+                </div>
+            )}
 
             <div id="output" className={show4thCopy ? '' : 'hide-4th-copy'} onDragOver={e => e.preventDefault()} onDrop={onDrop}>
                 {!beneficiaries.length ? (

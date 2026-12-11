@@ -37,17 +37,15 @@ body {
     border: none;
     border-radius: 4px;
     cursor: pointer;
-    transition: opacity .15s;
 }
-.menu-bar button:hover { opacity: 0.88; }
 .menu-bar button svg { width: 14px; height: 14px; vertical-align: middle; margin-right: 4px; }
-.btn-template { background: #666; }
-.btn-details  { background: #1e7d43; }
-.btn-print    { background: #444; }
-.btn-pdf      { background: #16a085; }
-.btn-upload   {background: #0fd443}
-.btn-toggle4  { background: #2f9e44; }
-.btn-toggle4.hidden-mode { background: #1e7d43; }
+.btn-template { --c: #666;    --d: #3d3d3d; }
+.btn-details  { --c: #1e7d43; --d: #125a2e; }
+.btn-print    { --c: #444;    --d: #222; }
+.btn-pdf      { --c: #16a085; --d: #0e6b59; }
+.btn-upload   { --c: #0fd443; --d: #099a2e; }
+.btn-toggle4  { --c: #2f9e44; --d: #1c6b2d; }
+.btn-toggle4.hidden-mode { --c: #1e7d43; --d: #125a2e; }
 /* Pagination controls (inside weekend bar) */
 .wb-pager { display: flex; align-items: center; gap: 8px; }
 .pager {
@@ -56,7 +54,7 @@ body {
     gap: 8px;
 }
 .pager-btn {
-    background: #1e7d43;
+    --c: #1e7d43; --d: #125a2e;
     color: #fff;
     border: none;
     border-radius: 6px;
@@ -64,7 +62,7 @@ body {
     font-size: 12px;
     cursor: pointer;
 }
-.pager-btn:disabled { background: #8aa9a0; cursor: not-allowed; }
+.pager-btn:disabled { --c: #8aa9a0; --d: #6c8780; cursor: not-allowed; }
 .pager-label { font-size: 12px; color: #c8e8a8; font-weight: 600; white-space: nowrap; }
 /* Inline page-count badge, beside the weekend auto-detect text */
 .wb-page-badge {
@@ -321,8 +319,8 @@ body {
     font-family: Arial, sans-serif; font-size: 13px;
     font-weight: bold; cursor: pointer; color: #fff;
 }
-.btn-save   { background: #1e7d43; }
-.btn-cancel { background: #666; }
+.btn-save   { --c: #1e7d43; --d: #125a2e; }
+.btn-cancel { --c: #666;    --d: #3d3d3d; }
 .modal-dev {
     padding: 8px 20px 12px;
     text-align: center;
@@ -576,3 +574,97 @@ body {
 }
 .empty-state h2 { color: #333; margin: 0 0 8px; }
 .empty-state p { margin: 4px 0; font-size: 14px; }
+
+/* Warning for names/fields with characters the PDF can't draw */
+.text-warning {
+    margin: 10px 16px;
+    padding: 10px 14px;
+    background: #fff3cd;
+    border: 1px solid #e0a800;
+    border-left: 5px solid #c0392b;
+    border-radius: 4px;
+    color: #5a3b00;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+}
+.text-warning ul { margin: 6px 0 0; padding-left: 20px; }
+.text-warning code { background: #fff; padding: 0 4px; border-radius: 3px; color: #c0392b; font-weight: bold; }
+
+
+/* ===========================================================
+   3D BUTTONS  (menu bar, pager, modal footer)
+   Colour comes from --c (face) and --d (side/edge) on each button.
+   =========================================================== */
+.menu-bar button,
+.pager-btn,
+.modal-footer button {
+    --c: #1e7d43; --d: #125a2e;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 52%, rgba(0,0,0,.10) 100%), var(--c);
+    border: 1px solid rgba(255,255,255,.25);
+    border-bottom-color: rgba(0,0,0,.2);
+    text-shadow: 0 1px 1px rgba(0,0,0,.35);
+    box-shadow:
+        0 4px 0 var(--d),                    /* solid "side" of the button */
+        0 6px 10px rgba(0,0,0,.28),          /* soft ground shadow */
+        inset 0 1px 0 rgba(255,255,255,.45); /* top highlight */
+    transform: translateY(0);
+    transition: transform .15s cubic-bezier(.2,.8,.3,1.2), box-shadow .15s ease, filter .15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+/* shine that sweeps across on hover */
+.menu-bar button::after,
+.pager-btn::after,
+.modal-footer button::after {
+    content: "";
+    position: absolute;
+    top: 0; left: -75%;
+    width: 50%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent);
+    transform: skewX(-20deg);
+    pointer-events: none;
+}
+.menu-bar button:hover,
+.pager-btn:hover:not(:disabled),
+.modal-footer button:hover {
+    transform: translateY(-3px);
+    filter: brightness(1.08) saturate(1.1);
+    box-shadow:
+        0 7px 0 var(--d),
+        0 13px 16px rgba(0,0,0,.32),
+        inset 0 1px 0 rgba(255,255,255,.55);
+}
+.menu-bar button:hover::after,
+.pager-btn:hover:not(:disabled)::after,
+.modal-footer button:hover::after {
+    left: 130%;
+    transition: left .6s ease;
+}
+/* icon wiggle on hover */
+.menu-bar button svg,
+.modal-footer button svg { transition: transform .2s ease; }
+.menu-bar button:hover svg,
+.modal-footer button:hover svg { transform: scale(1.2) rotate(-8deg); }
+/* pressed = button sinks into its base */
+.menu-bar button:active,
+.pager-btn:active:not(:disabled),
+.modal-footer button:active {
+    transform: translateY(3px);
+    filter: brightness(.95);
+    transition-duration: .05s;
+    box-shadow:
+        0 1px 0 var(--d),
+        0 2px 4px rgba(0,0,0,.3),
+        inset 0 2px 4px rgba(0,0,0,.25);
+}
+.menu-bar button:focus-visible,
+.pager-btn:focus-visible,
+.modal-footer button:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }
+.pager-btn:disabled { box-shadow: 0 2px 0 var(--d); filter: none; }
+@media (prefers-reduced-motion: reduce) {
+    .menu-bar button, .pager-btn, .modal-footer button,
+    .menu-bar button svg, .modal-footer button svg { transition: none !important; }
+    .menu-bar button::after, .pager-btn::after, .modal-footer button::after { display: none; }
+}

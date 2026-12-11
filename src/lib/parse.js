@@ -109,3 +109,67 @@ export function normalizeText(s) {
         .replace(/\s+/g, ' ')
         .trim();
 }
+
+
+// ═══════════════════════════════════════════════════════════
+//  PDF-SAFE CHARACTER CHECK
+//  The PDF uses the built-in Helvetica font (WinAnsi): Latin-1 letters
+//  (incl. Ñ ñ á é í ó ú ü) plus a few punctuation marks. Anything else
+//  (emoji, Ł, Ğ, Cyrillic, Chinese, look-alike letters…) cannot be drawn
+//  and corrupts the whole text, so we detect it and warn the user.
+// ═══════════════════════════════════════════════════════════
+const WINANSI_EXTRA = new Set([...'€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ']);
+
+export function isPdfSafeChar(ch) {
+    const c = ch.codePointAt(0);
+    return (c >= 0x20 && c <= 0x7E) || (c >= 0xA0 && c <= 0xFF) || WINANSI_EXTRA.has(ch);
+}
+
+// Returns the unique unsupported characters found in `text` ([] if all fine).
+export function findUnsupportedChars(text) {
+    const bad = new Set();
+    for (const ch of normalizeText(text)) if (!isPdfSafeChar(ch)) bad.add(ch);
+    return [...bad];
+}
+
+// Replaces unsupported characters with "?" so the PDF never gets garbled text.
+export function pdfSafe(text) {
+    let out = '';
+    for (const ch of normalizeText(text)) out += isPdfSafeChar(ch) ? ch : '?';
+    return out;
+}
+
+// Human-readable list, e.g. "😀 (U+1F600), Ł"
+export function describeChars(chars) {
+    return chars.map(ch => {
+        const cp = ch.codePointAt(0);
+        const visible = !/[\p{M}\p{Cf}\p{Cc}\uFE00-\uFE0F]/u.test(ch);
+        return visible && cp > 0x2000 ? `${ch} (U+${cp.toString(16).toUpperCase()})`
+             : visible ? ch : `U+${cp.toString(16).toUpperCase()}`;
+    }).join(', ');
+}
+
+// Scans every field that ends up on a DTR. Returns [{ who, field, value, chars }]
+export function findTextIssues({ beneficiaries, idPrefix, periodsText, verifier, verifierTitle, office, pesoManager, pesoDesignation }) {
+    const issues = [];
+    const check = (who, field, value) => {
+        const chars = findUnsupportedChars(value);
+        if (chars.length) issues.push({ who, field, value: normalizeText(value), chars });
+    };
+    beneficiaries.forEach((b, i) => {
+        const who = b.name || `Row ${i + 1}`;
+        check(who, 'Name', b.name);
+        check(who, 'Address', b.address);
+        check(who, 'TUPAD ID', b.idSuffix);
+        check(who, 'PESO Manager', b.pesoManager);
+        check(who, 'Designation', b.pesoDesignation);
+    });
+    check('Settings', 'ID prefix', idPrefix);
+    check('Settings', 'Period', periodsText);
+    check('Settings', 'PESO Manager', pesoManager);
+    check('Settings', 'Designation', pesoDesignation);
+    check('Settings', 'Verifier', verifier);
+    check('Settings', 'Verifier title', verifierTitle);
+    check('Settings', 'Office', office);
+    return issues;
+}
